@@ -139,7 +139,7 @@ func (d *directory) ingest(tbl *table.LSTable) []helper.Event {
 	for _, upsert := range upserts {
 		t := d.ensure(d.canonical(upsert.GetThreadKey()))
 		batch := historyBatch{}
-		for _, wrapped := range upsert.Messages {
+		for _, wrapped := range joinSplitMessages(upsert.Messages) {
 			historical[wrapped.MessageId] = struct{}{}
 			if !wrapped.IsUnsent {
 				batch.messages = append(batch.messages, d.plainMessage(t, wrapped))
@@ -172,7 +172,7 @@ func (d *directory) ingest(tbl *table.LSTable) []helper.Event {
 			}
 		}
 	}
-	for _, wrapped := range inserts {
+	for _, wrapped := range joinSplitMessages(inserts) {
 		if wrapped.IsUnsent {
 			continue
 		}
@@ -234,6 +234,18 @@ func (d *directory) ingest(tbl *table.LSTable) []helper.Event {
 		conversations = append(conversations, helper.ConversationEvent(d.conversation(d.threads[key])))
 	}
 	return append(conversations, events...)
+}
+
+// WrapMessages splits a poll update that both adds an option and votes into two adjacent messages with the same id. Only the second carries the attachments.
+func joinSplitMessages(wrapped []*table.WrappedMessage) []*table.WrappedMessage {
+	joined := make([]*table.WrappedMessage, 0, len(wrapped))
+	for i, message := range wrapped {
+		if i+1 < len(wrapped) && wrapped[i+1].MessageId == message.MessageId {
+			continue
+		}
+		joined = append(joined, message)
+	}
+	return joined
 }
 
 func (d *directory) reaction(threadKey int64, messageID string, actor int64, emoji string, atMs int64) helper.Event {

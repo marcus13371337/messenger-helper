@@ -100,6 +100,43 @@ func TestNewMessageBecomesAMessageEvent(t *testing.T) {
 	}
 }
 
+func withPollUpdateThatAddsAndVotes(tbl *table.LSTable, messageID string) *table.LSTable {
+	tbl.LSAddPollOptionV2 = []*table.LSAddPollOptionV2{{
+		OptionID: 2, PollID: 1, OptionText: "Friday", ThreadKey: group, MessageID: messageID, MessageEventType: table.PollEventAddVotedOption,
+	}}
+	tbl.LSAddPollVoteV2 = []*table.LSAddPollVote{{
+		OptionID: 2, PollID: 1, ThreadKey: group, MessageID: messageID, MessageEventType: table.PollEventAddVotedOption,
+	}}
+	tbl.LSInsertXmaAttachment = []*table.LSInsertXmaAttachment{{MessageId: messageID, TitleText: "When do we meet?"}}
+	return tbl
+}
+
+func TestPollUpdateThatAddsAndVotesIsOneMessageEvent(t *testing.T) {
+	d, _ := syncedDirectory()
+
+	events := d.ingest(withPollUpdateThatAddsAndVotes(&table.LSTable{LSInsertMessage: []*table.LSInsertMessage{
+		{ThreadKey: group, MessageId: "mid.$poll", SenderId: ada, TimestampMs: sentMs, Text: "Ada voted"},
+	}}, "mid.$poll"))
+
+	message := only[helper.Message](t, events, "message")
+	if message.ID != "fb:mid.$poll" || message.Text != "Ada voted\nWhen do we meet?" {
+		t.Fatalf("message %+v", message)
+	}
+}
+
+func TestPollUpdateThatAddsAndVotesIsOneMessageInFetchedHistory(t *testing.T) {
+	d, _ := syncedDirectory()
+	batches, done := d.collectHistory(group)
+	defer done()
+
+	d.ingest(withPollUpdateThatAddsAndVotes(history("mid.$a", "mid.$poll", "mid.$b"), "mid.$poll"))
+
+	batch := <-batches
+	if len(batch.messages) != 3 || batch.messages[1].ID != "fb:mid.$poll" || batch.messages[1].Text != "mid.$poll\nWhen do we meet?" {
+		t.Fatalf("batch %+v", batch)
+	}
+}
+
 func TestOwnAndUnsentMessages(t *testing.T) {
 	d, _ := syncedDirectory()
 
