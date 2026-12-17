@@ -58,6 +58,12 @@ type Attachment struct {
 	Ref  string `json:"ref,omitempty"`
 }
 
+type Link struct {
+	URL     string      `json:"url"`
+	Title   string      `json:"title,omitempty"`
+	Picture *Attachment `json:"picture,omitempty"`
+}
+
 type Message struct {
 	ID             string       `json:"id"`
 	ConversationID string       `json:"conversation_id"`
@@ -67,6 +73,7 @@ type Message struct {
 	Text           string       `json:"text"`
 	ReplyToID      string       `json:"reply_to_id,omitempty"`
 	Attachments    []Attachment `json:"attachments"`
+	Link           *Link        `json:"link,omitempty"`
 	Reactions      []Reacted    `json:"reactions,omitempty"`
 	Encrypted      bool         `json:"encrypted"`
 	Unsupported    bool         `json:"unsupported,omitempty"`
