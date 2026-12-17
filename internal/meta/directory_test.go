@@ -459,3 +459,19 @@ func TestSharedPostStaysInTheText(t *testing.T) {
 		t.Fatalf("message %+v", message)
 	}
 }
+
+func TestEverySharedLinkKeepsItsAddressInTheText(t *testing.T) {
+	d, _ := syncedDirectory()
+	tbl := sharedLinkTable("",
+		&table.LSInsertXmaAttachment{TitleText: "First"},
+		&table.LSInsertAttachmentCta{Type_: "xma_web_url", ActionUrl: "https://one.example/"},
+	)
+	tbl.LSInsertXmaAttachment = append(tbl.LSInsertXmaAttachment, &table.LSInsertXmaAttachment{MessageId: "mid.$link", AttachmentFbid: "xma2", TitleText: "Second"})
+	tbl.LSInsertAttachmentCta = append(tbl.LSInsertAttachmentCta, &table.LSInsertAttachmentCta{MessageId: "mid.$link", AttachmentFbid: "xma2", Type_: "xma_web_url", ActionUrl: "https://two.example/"})
+
+	message := only[helper.Message](t, d.ingest(tbl), "message")
+
+	if message.Text != "https://one.example/\nhttps://two.example/" || message.Link == nil || message.Link.URL != "https://one.example/" {
+		t.Fatalf("message %+v", message)
+	}
+}

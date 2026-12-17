@@ -45,8 +45,8 @@ func (d *directory) plainMessage(t *thread, wrapped *table.WrappedMessage) helpe
 		))
 	}
 	for _, xma := range wrapped.XMAAttachments {
-		if link := webLink(xma); link != nil && message.Link == nil {
-			message.Link = link
+		if link := webLink(xma); link != nil {
+			message.Link = cmp.Or(message.Link, link)
 			message.Text = appendLine(message.Text, link.URL)
 		} else {
 			message.Text = appendLine(message.Text, sharedLink(xma))
