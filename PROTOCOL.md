@@ -114,9 +114,10 @@ A message:
 | `sender_id` | A user id. |
 | `from_me` | Whether the logged-in account sent it, from any device. |
 | `sent_at` | Date. |
-| `text` | May be empty. Shared links arrive as text. |
+| `text` | May be empty. A shared web link's address is in it. |
 | `reply_to_id` | The message this one answers, when it is a reply. |
 | `attachments` | List, possibly empty. Each has `id`, `kind` (`image`, `video`, `audio`, `sticker`, `file`), `type` (media type), `name`, `size` (bytes, when known) and `ref`. |
+| `link` | When the message shares a web link: `url`, `title` and `picture`, an attachment as above, absent when Meta sent no preview image. Not yet in encrypted chats. |
 | `reactions` | On history only: `sender_id`, `emoji`. Live changes come as `reaction` events. |
 | `encrypted` | Whether it travelled end-to-end encrypted. |
 | `unsupported` | `true` when the message has content this protocol cannot carry. Show a pointer to Messenger. |

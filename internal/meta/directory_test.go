@@ -396,3 +396,66 @@ func TestEncryptedMessageIDRoundTrips(t *testing.T) {
 		t.Fatal("plain id parsed as encrypted")
 	}
 }
+
+func sharedLinkTable(text string, xma *table.LSInsertXmaAttachment, cta *table.LSInsertAttachmentCta) *table.LSTable {
+	xma.MessageId, xma.AttachmentFbid = "mid.$link", "xma1"
+	cta.MessageId, cta.AttachmentFbid = "mid.$link", "xma1"
+	return &table.LSTable{
+		LSInsertMessage:       []*table.LSInsertMessage{{ThreadKey: group, MessageId: "mid.$link", SenderId: ada, TimestampMs: sentMs, Text: text}},
+		LSInsertXmaAttachment: []*table.LSInsertXmaAttachment{xma},
+		LSInsertAttachmentCta: []*table.LSInsertAttachmentCta{cta},
+	}
+}
+
+func TestSharedLinkCarriesItsAddressTitleAndPicture(t *testing.T) {
+	d, _ := syncedDirectory()
+
+	message := only[helper.Message](t, d.ingest(sharedLinkTable("",
+		&table.LSInsertXmaAttachment{TitleText: "A good read", PreviewUrl: "https://example.test/preview.jpg", PreviewUrlMimeType: "image/jpeg"},
+		&table.LSInsertAttachmentCta{Type_: "xma_web_url", ActionUrl: "https://l.facebook.com/l.php?u=https%3A%2F%2Fnews.example%2Fstory&h=x"},
+	)), "message")
+
+	if message.Text != "https://news.example/story" {
+		t.Fatalf("text %q", message.Text)
+	}
+	link := message.Link
+	if link == nil || link.URL != "https://news.example/story" || link.Title != "A good read" || link.Picture == nil {
+		t.Fatalf("link %+v", link)
+	}
+	if link.Picture.Kind != "image" || link.Picture.Type != "image/jpeg" {
+		t.Fatalf("picture %+v", link.Picture)
+	}
+	ref, err := decodeRef(link.Picture.Ref)
+	if err != nil || ref.URL != "https://example.test/preview.jpg" {
+		t.Fatalf("ref %+v, %v", ref, err)
+	}
+}
+
+func TestSharedLinkKeepsTheWordsTypedWithIt(t *testing.T) {
+	d, _ := syncedDirectory()
+
+	message := only[helper.Message](t, d.ingest(sharedLinkTable("read this",
+		&table.LSInsertXmaAttachment{TitleText: "A good read"},
+		&table.LSInsertAttachmentCta{Type_: "xma_web_url", ActionUrl: "https://news.example/story"},
+	)), "message")
+
+	if message.Text != "read this\nhttps://news.example/story" {
+		t.Fatalf("text %q", message.Text)
+	}
+	if message.Link == nil || message.Link.URL != "https://news.example/story" || message.Link.Picture != nil {
+		t.Fatalf("link %+v", message.Link)
+	}
+}
+
+func TestSharedPostStaysInTheText(t *testing.T) {
+	d, _ := syncedDirectory()
+
+	message := only[helper.Message](t, d.ingest(sharedLinkTable("",
+		&table.LSInsertXmaAttachment{TitleText: "Ada's post"},
+		&table.LSInsertAttachmentCta{Type_: "xma_web_url", TargetId: 42, ActionUrl: "https://www.facebook.com/ada/posts/1"},
+	)), "message")
+
+	if message.Link != nil || message.Text != "Ada's post" {
+		t.Fatalf("message %+v", message)
+	}
+}

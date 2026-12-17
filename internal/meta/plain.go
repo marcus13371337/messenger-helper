@@ -2,6 +2,7 @@ package meta
 
 import (
 	"cmp"
+	"net/url"
 	"strings"
 
 	"go.mau.fi/mautrix-meta/pkg/messagix/table"
@@ -44,7 +45,12 @@ func (d *directory) plainMessage(t *thread, wrapped *table.WrappedMessage) helpe
 		))
 	}
 	for _, xma := range wrapped.XMAAttachments {
-		message.Text = appendLine(message.Text, sharedLink(xma))
+		if link := webLink(xma); link != nil && message.Link == nil {
+			message.Link = link
+			message.Text = appendLine(message.Text, link.URL)
+		} else {
+			message.Text = appendLine(message.Text, sharedLink(xma))
+		}
 	}
 	for _, reaction := range wrapped.Reactions {
 		message.Reactions = append(message.Reactions, helper.Reacted{SenderID: userID(reaction.ActorId), Emoji: reaction.Reaction})
@@ -80,6 +86,31 @@ func attachmentKind(kind table.AttachmentType) string {
 	default:
 		return "file"
 	}
+}
+
+func webLink(xma *table.WrappedXMA) *helper.Link {
+	cta := xma.CTA
+	if cta == nil || cta.Type_ != "xma_web_url" || cta.TargetId != 0 || cta.NativeUrl != "" {
+		return nil
+	}
+	address := withoutRedirect(cmp.Or(cta.ActionUrl, xma.ActionUrl))
+	if parsed, err := url.Parse(address); err != nil || (parsed.Scheme != "https" && parsed.Scheme != "http") || parsed.Host == "" {
+		return nil
+	}
+	link := &helper.Link{URL: address, Title: xma.TitleText}
+	if xma.PreviewUrl != "" {
+		picture := plainAttachment(xma.AttachmentFbid, table.AttachmentTypeImage, "", 0, "", "", xma.PreviewUrl, xma.PreviewUrlMimeType)
+		link.Picture = &picture
+	}
+	return link
+}
+
+func withoutRedirect(address string) string {
+	parsed, err := url.Parse(address)
+	if err == nil && parsed.Path == "/l.php" && parsed.Query().Get("u") != "" {
+		return parsed.Query().Get("u")
+	}
+	return address
 }
 
 func sharedLink(xma *table.WrappedXMA) string {
