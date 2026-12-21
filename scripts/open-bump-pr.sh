@@ -34,7 +34,7 @@ if [ "$passed" = true ]; then
 else
   result="**The build or tests failed** in [the bump run]($run_url). This draft needs a fix before it can merge."
 fi
-body="Bumps [mautrix-meta](https://github.com/mautrix/meta/releases/tag/$version) to $version and copies its \`replace\` lines.
+body="Bumps [mautrix-meta](https://github.com/mautrix/meta/releases/tag/$version) to $version and copies its \`replace\` and \`toolchain\` lines.
 
 $result
 
