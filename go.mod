@@ -2,6 +2,8 @@ module github.com/marcus13371337/messenger-helper
 
 go 1.26.0
 
+toolchain go1.27.5
+
 require (
 	github.com/coder/websocket v1.8.16
 	github.com/rs/zerolog v1.35.1
