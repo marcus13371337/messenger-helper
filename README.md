@@ -59,7 +59,7 @@ The tests run against a fake Meta and never log in anywhere. The code that talks
 
 ## Following mautrix-meta
 
-Meta changes its protocol often and mautrix-meta follows within days, so every Monday a workflow runs `scripts/bump-mautrix-meta.sh`. It moves `go.mau.fi/mautrix-meta` to its latest release, copies that release's `replace` lines into `go.mod` (Go does not apply a dependency's replacements), runs `scripts/check.sh` and opens or updates a PR from `bump/mautrix-meta`. When the checks fail the PR is a draft and the run is red. It can also be started by hand from the Actions tab.
+Meta changes its protocol often and mautrix-meta follows within days, so every Monday a workflow runs `scripts/bump-mautrix-meta.sh`. It moves `go.mau.fi/mautrix-meta` to its latest release, copies that release's `replace` and `toolchain` lines into `go.mod` (Go does not apply a dependency's), runs `scripts/check.sh` and opens or updates a PR from `bump/mautrix-meta`. When the checks fail the PR is a draft and the run is red. It can also be started by hand from the Actions tab.
 
 The tests run against a fake Meta, so a green bump only says the code still fits. Before merging, try the PR's build against the real Meta with your own account, `go run . --state-dir /tmp/mh` as in "Running it by hand" in [PROTOCOL.md](PROTOCOL.md):
 
